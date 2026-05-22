@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sinfonía Nocturna - Luciérnagas Interactivas</title>
+    <!-- Tailwind CSS para diseño moderno y adaptivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter para tipografía elegante -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Playfair+Display:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+    <!-- FontAwesome para iconos visuales estilizados -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+     <link rel="icon" href="https://www.museocostarica.go.cr/wp-content/uploads/articulos_educativos/historia_natural/luciernagas/luciernaga.jpg">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #020617;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        .title-accent {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Contenedor de partículas que abarca absolutamente todo el viewport de manera responsiva */
+        .particle-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* Contenedor de cada Luciérnaga */
+        .pt {
+            display: block;
+            position: absolute;
+            left: calc(var(--x) * 1%);
+            top: calc(var(--y) * 1%);
+            height: 10px;
+            width: 10px;
+            pointer-events: none;
+            /* El usuario puede ajustar el factor de tiempo con --timescale global */
+            animation: moveUpDown calc(var(--global-speed, 1s) * var(--yt)) infinite cubic-bezier(.45,.05,.55,.95) alternate;
+            animation-delay: calc(-1s * var(--d, 0));
+            will-change: transform;
+        }
+
+        /* Cuerpo brillante de la Luciérnaga con gradiente CSS nativo de alta fidelidad */
+        .pt b {
+            display: block;
+            border-radius: 50%;
+            /* Tamaño escalable de forma responsiva */
+            width: calc(var(--size-multiplier, 1) * 0.1vw * var(--w));
+            height: calc(var(--size-multiplier, 1) * 0.1vw * var(--w));
+            min-width: calc(var(--size-multiplier, 1) * 4px);
+            min-height: calc(var(--size-multiplier, 1) * 4px);
+            max-width: 45px;
+            max-height: 45px;
+            position: absolute;
+            opacity: var(--o, 0.8);
+            
+            /* Color de glow dinámico usando variables CSS de color */
+            background: radial-gradient(circle, 
+                rgba(255, 255, 255, 1) 0%, 
+                rgba(var(--glow-color, 251, 191, 36), 0.9) 25%, 
+                rgba(var(--glow-color, 251, 191, 36), 0.3) 60%, 
+                rgba(var(--glow-color, 251, 191, 36), 0) 100%
+            );
+            box-shadow: 0 0 calc(var(--size-multiplier, 1) * 15px) calc(var(--size-multiplier, 1) * 2px) rgba(var(--glow-color, 251, 191, 36), 0.6);
+            
+            animation: moveRightLeft calc(var(--global-speed, 1s) * var(--xt)) infinite cubic-bezier(.45,.05,.55,.95) alternate, 
+                       flicker calc(1.8s * var(--xd)) infinite alternate cubic-bezier(.45,.05,.55,.95);
+            animation-delay: calc(-1s * var(--d, 0)), calc(-0.2s * var(--d, 0));
+            will-change: transform, opacity;
+        }
+
+        @keyframes moveUpDown {
+            0% { transform: translateY(0px); }
+            100% { transform: translateY(calc(30px * var(--yd, 2.5))); } 
+        }
+
+        @keyframes moveRightLeft {
+            0% { transform: translateX(calc(-25px * var(--xd, 2.5))); }
+            100% { transform: translateX(calc(25px * var(--xd, 2.5))); }
+        }
+
+        @keyframes flicker {
+            0% { 
+                opacity: calc(var(--o, 0.8) - 0.35);
+                filter: scale(0.9) brightness(0.8);
+            }
+            100% { 
+                opacity: calc(var(--o, 0.8) + 0.2);
+                filter: scale(1.1) brightness(1.2);
+            }
+        }
+
+        /* Estilo para ocultar barras de scroll y scroll elástico en móviles */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Cristal de fondo desenfocado ultra premium */
+        .glassmorphism {
+            background: rgba(8, 10, 24, 0.55);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .active-btn {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(251, 191, 36, 0.4) 100%);
+            border-color: rgba(251, 191, 36, 0.5);
+            box-shadow: 0 0 10px rgba(251, 191, 36, 0.15);
+        }
+    </style>
+</head>
+<body class="relative w-full h-full text-slate-100 flex flex-col justify-between">
+
+    <!-- Imagen de fondo optimizada en alta definición con fallback dinámico y overlay oscuro para realzar los brillos -->
+    <div class="absolute inset-0 w-full h-full z-0 overflow-hidden">
+        <img 
+            id="bg-image" 
+            src="https://bosquemagico.com.mx/wp-content/uploads/2022/11/travesias/travesias-magicas/tour-cdmx-santuario-luciernagas-tlaxcala.jpg" 
+            alt="Bosque Místico de Noche" 
+            class="w-full h-full object-cover select-none transition-transform duration-1000 scale-105"
+            onerror="this.src='https://csscrafter.com/wp-content/uploads/2023/08/mysticforest.jpeg'"
+        />
+        <!-- Capa de oscurecimiento y colorización para realzar las luciérnagas -->
+        <div class="absolute inset-0 bg-gradient-to-b from-slate-950/40 via-slate-900/50 to-slate-950/90 mix-blend-multiply pointer-events-none"></div>
+    </div>
+
+    <!-- Contenedor dinámico de Luciérnagas -->
+    <div id="particle-container" class="particle-container"></div>
+
+    <header class="relative z-20 w-full p-4 md:p-6 flex justify-between items-start pointer-events-none">
+        <div class="pointer-events-auto">
+            <span class="text-xs uppercase tracking-[0.25em] font-bold text-amber-400/80 drop-shadow">Ecosistema Vivo</span>
+            <h1 class="text-2xl md:text-4xl font-extrabold text-white title-accent tracking-wide drop-shadow-md flex items-center gap-2">
+                Sinfonía de Luciérnagas
+                <span class="text-amber-400 animate-pulse text-base md:text-xl"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+            </h1>
+            <p class="text-xs md:text-sm text-slate-300/80 italic mt-1 max-w-xs md:max-w-md drop-shadow">
+                Un santuario nocturno interactivo y relajante diseñado para todos tus dispositivos.
+            </p>
+        </div>
+        
+        <!-- Botón para ocultar/mostrar toda la interfaz rápidamente -->
+        <button 
+            id="toggle-ui-btn" 
+            class="pointer-events-auto p-3 rounded-full glassmorphism text-slate-300 hover:text-white transition-all hover:scale-115 active:scale-95 shadow-lg flex items-center justify-center" 
+            title="Ocultar interfaz (Modo Zen)"
+        >
+            <i id="toggle-ui-icon" class="fa-solid fa-eye-slash text-lg"></i>
+        </button>
+    </header>
+
+    <!-- Posicionado elegantemente en la parte izquierda/central para computadoras y acoplable abajo para móviles -->
+    <main id="control-panel" class="relative z-20 w-full max-w-md mx-auto md:mx-0 md:ml-6 p-5 md:p-6 mb-4 md:mb-6 transition-all duration-500 ease-in-out">
+        <div class="glassmorphism rounded-3xl p-5 md:p-6 shadow-2xl relative overflow-hidden">
+            <!-- Brillo de fondo sutil dentro del panel -->
+            <div class="absolute -top-12 -right-12 w-24 h-24 bg-amber-400/10 rounded-full blur-2xl"></div>
+
+            <div class="flex justify-between items-center mb-4 pb-3 border-b border-white/10">
+                <h2 class="text-md font-bold uppercase tracking-widest text-slate-200 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-amber-400"></i> Panel de Alquimia
+                </h2>
+                <!-- Indicador de cantidad en vivo -->
+                <span class="px-2.5 py-0.5 rounded-full bg-slate-900/60 border border-amber-400/30 text-amber-400 text-xs font-semibold" id="firefly-counter">
+                    0 Luciérnagas
+                </span>
+            </div>
+
+            <!-- Opción: Cantidad de Luciérnagas -->
+            <div class="space-y-2 mb-4">
+                <div class="flex justify-between text-xs font-medium">
+                    <span class="text-slate-300">Población Nocturna</span>
+                    <span id="poblacion-val" class="text-amber-300 font-bold">80</span>
+                </div>
+                <input 
+                    type="range" 
+                    id="slider-population" 
+                    min="10" 
+                    max="220" 
+                    value="85" 
+                    class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-400"
+                />
+            </div>
+
+            <!-- Opción: Selector de Color de Luz -->
+            <div class="space-y-2 mb-5">
+                <span class="text-xs font-medium text-slate-300 block">Tonalidad del Brillo</span>
+                <div class="grid grid-cols-5 gap-1.5">
+                    <button 
+                        class="color-selector active-btn py-1.5 px-1 rounded-lg text-[10px] font-bold border border-white/10 flex flex-col items-center gap-1 transition-all" 
+                        data-color-rgb="251, 191, 36" 
+                        data-color-name="Oro"
+                    >
+                        <div class="w-3 h-3 rounded-full bg-amber-400 shadow-md shadow-amber-400/50"></div>
+                        <span>Oro</span>
+                    </button>
+                    <button 
+                        class="color-selector py-1.5 px-1 rounded-lg text-[10px] font-bold border border-white/10 flex flex-col items-center gap-1 transition-all" 
+                        data-color-rgb="52, 211, 153" 
+                        data-color-name="Bosque"
+                    >
+                        <div class="w-3 h-3 rounded-full bg-emerald-400"></div>
+                        <span>Bosque</span>
+                    </button>
+                    <button 
+                        class="color-selector py-1.5 px-1 rounded-lg text-[10px] font-bold border border-white/10 flex flex-col items-center gap-1 transition-all" 
+                        data-color-rgb="56, 189, 248" 
+                        data-color-name="Azul"
+                    >
+                        <div class="w-3 h-3 rounded-full bg-sky-400"></div>
+                        <span>Hada</span>
+                    </button>
+                    <button 
+                        class="color-selector py-1.5 px-1 rounded-lg text-[10px] font-bold border border-white/10 flex flex-col items-center gap-1 transition-all" 
+                        data-color-rgb="232, 121, 249" 
+                        data-color-name="Violeta"
+                    >
+                        <div class="w-3 h-3 rounded-full bg-fuchsia-400"></div>
+                        <span>Mágico</span>
+                    </button>
+                    <button 
+                        class="color-selector py-1.5 px-1 rounded-lg text-[10px] font-bold border border-white/10 flex flex-col items-center gap-1 transition-all" 
+                        data-color-rgb="mixed" 
+                        data-color-name="Mixto"
+                    >
+                        <div class="w-3 h-3 rounded-full bg-gradient-to-r from-amber-400 via-emerald-400 to-fuchsia-400"></div>
+                        <span>Mix</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 mb-5">
+                <!-- Opción: Tamaño de Partícula -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between text-xs">
+                        <span class="text-slate-300">Tamaño</span>
+                        <span id="size-val" class="text-amber-400 font-bold">1.2x</span>
+                    </div>
+                    <input 
+                        type="range" 
+                        id="slider-size" 
+                        min="0.4" 
+                        max="2.5" 
+                        step="0.1" 
+                        value="1.2" 
+                        class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-400"
+                    />
+                </div>
+
+                <!-- Opción: Velocidad de Vuelo -->
+                <div class="space-y-1.5">
+                    <div class="flex justify-between text-xs">
+                        <span class="text-slate-300">Velocidad</span>
+                        <span id="speed-val" class="text-amber-400 font-bold">1.0x</span>
+                    </div>
+                    <input 
+                        type="range" 
+                        id="slider-speed" 
+                        min="0.2" 
+                        max="2.5" 
+                        step="0.1" 
+                        value="1.0" 
+                        class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-400"
+                    />
+                </div>
+            </div>
+
+            <div class="border-t border-white/10 pt-4 flex flex-col sm:flex-row gap-3 items-center justify-between">
+                <!-- Control de música generativa mediante Web Audio API -->
+                <div class="flex items-center gap-2.5 w-full sm:w-auto">
+                    <button 
+                        id="audio-toggle-btn" 
+                        class="px-4 py-2 w-full sm:w-auto rounded-xl bg-slate-900/80 hover:bg-slate-900 border border-white/10 text-slate-300 hover:text-white transition-all text-xs flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-95"
+                    >
+                        <i id="audio-icon" class="fa-solid fa-volume-xmark text-amber-400"></i>
+                        <span id="audio-text">Activar Música Relajante</span>
+                    </button>
+                </div>
+
+                <!-- Botón de regeneración orgánica -->
+                <button 
+                    id="regenerate-btn" 
+                    class="px-4 py-2 w-full sm:w-auto rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold transition-all text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-amber-500/10 hover:shadow-amber-500/25 hover:scale-[1.02] active:scale-95"
+                >
+                    <i class="fa-solid fa-wand-magic"></i>
+                    Esparcir Nuevas
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <footer class="relative z-20 w-full p-4 md:p-6 text-center md:text-right text-[10px] md:text-xs text-slate-400/60 pointer-events-none">
+        <span class="pointer-events-auto glassmorphism px-3 py-1.5 rounded-full border border-white/5 drop-shadow-sm">
+            Dispositivos Optimizados: Movil, iPad, iMac, Retina Display, UltraWide <i class="fa-solid fa-shield-halved ml-1 text-emerald-400/60"></i>
+        </span>
+    </footer>
+
+    <script>
+        // --- Gestión de Elementos del DOM ---
+        const particleContainer = document.getElementById('particle-container');
+        const sliderPopulation = document.getElementById('slider-population');
+        const populationVal = document.getElementById('poblacion-val');
+        const sliderSize = document.getElementById('slider-size');
+        const sizeVal = document.getElementById('size-val');
+        const sliderSpeed = document.getElementById('slider-speed');
+        const speedVal = document.getElementById('speed-val');
+        const colorSelectors = document.querySelectorAll('.color-selector');
+        const regenerateBtn = document.getElementById('regenerate-btn');
+        const fireflyCounter = document.getElementById('firefly-counter');
+        const audioToggleBtn = document.getElementById('audio-toggle-btn');
+        const audioIcon = document.getElementById('audio-icon');
+        const audioText = document.getElementById('audio-text');
+        const toggleUiBtn = document.getElementById('toggle-ui-btn');
+        const toggleUiIcon = document.getElementById('toggle-ui-icon');
+        const controlPanel = document.getElementById('control-panel');
+        const bgImage = document.getElementById('bg-image');
+
+        // --- Estado Global ---
+        let currentGlowColor = '251, 191, 36'; // Por defecto: Oro
+        let isMixedColor = false;
+        let scaleFactor = 1.2;
+        let speedFactor = 1.0;
+        let uiVisible = true;
+
+        // Estilos de color para la mezcla aleatoria
+        const colorPalette = [
+            '251, 191, 36',  // Oro
+            '52, 211, 153',  // Bosque
+            '56, 189, 248',  // Celeste Hada
+            '232, 121, 249', // Violeta Mágico
+            '244, 63, 94'    // Fresa Nocturno
+        ];
+
+        // --- Inicialización y Renderizado de Partículas ---
+        
+        /**
+         * Genera un número aleatorio entre min y max (inclusive).
+         */
+        function getRandom(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        /**
+         * Crea una única partícula de luciérnaga con parámetros físicos orgánicos.
+         */
+        function createFirefly() {
+            const firefly = document.createElement('span');
+            firefly.className = 'pt';
+
+            // Parámetros de posición, velocidad, demora y dimensiones únicas
+            const x = getRandom(0, 100);
+            const y = getRandom(-5, 95);
+            const xt = getRandom(6, 25);
+            const yt = getRandom(5, 22);
+            const xd = getRandom(0.8, 3.5);
+            const yd = getRandom(0.8, 3.5);
+            const w = getRandom(20, 110);
+            const d = getRandom(0, 15);
+            const o = getRandom(0.35, 0.95);
+
+            // Definición de color (específico para el modo mixto, o global)
+            let colorToApply = currentGlowColor;
+            if (isMixedColor) {
+                colorToApply = colorPalette[Math.floor(Math.random() * colorPalette.length)];
+            }
+
+            // Inyección de variables de entorno CSS
+            firefly.style.setProperty('--x', x.toFixed(2));
+            firefly.style.setProperty('--y', y.toFixed(2));
+            firefly.style.setProperty('--xt', xt.toFixed(2));
+            firefly.style.setProperty('--yt', yt.toFixed(2));
+            firefly.style.setProperty('--xd', xd.toFixed(2));
+            firefly.style.setProperty('--yd', yd.toFixed(2));
+            firefly.style.setProperty('--w', w.toFixed(2));
+            firefly.style.setProperty('--d', d.toFixed(2));
+            firefly.style.setProperty('--o', o.toFixed(2));
+            firefly.style.setProperty('--glow-color', colorToApply);
+
+            // Crear el cuerpo brillante interno
+            const glowBody = document.createElement('b');
+            firefly.appendChild(glowBody);
+
+            return firefly;
+        }
+
+        /**
+         * Renderiza la población actual de luciérnagas basándose en el slider.
+         */
+        function renderFireflies() {
+            const targetCount = parseInt(sliderPopulation.value);
+            populationVal.textContent = targetCount;
+            fireflyCounter.textContent = `${targetCount} Luciérnagas`;
+
+            const currentCount = particleContainer.children.length;
+
+            if (currentCount < targetCount) {
+                // Agregar las luciérnagas faltantes
+                const fragment = document.createDocumentFragment();
+                for (let i = 0; i < (targetCount - currentCount); i++) {
+                    fragment.appendChild(createFirefly());
+                }
+                particleContainer.appendChild(fragment);
+            } else if (currentCount > targetCount) {
+                // Eliminar el exceso de luciérnagas de forma suave
+                for (let i = 0; i < (currentCount - targetCount); i++) {
+                    if (particleContainer.lastChild) {
+                        particleContainer.removeChild(particleContainer.lastChild);
+                    }
+                }
+            }
+        }
+
+        /**
+         * Reestablece y redibuja la posición de todas las luciérnagas actuales.
+         */
+        function regenerateEcosystem() {
+            particleContainer.innerHTML = '';
+            renderFireflies();
+            
+            // Efecto flash suave de la imagen de fondo al regenerar el ecosistema
+            bgImage.classList.remove('scale-105');
+            bgImage.classList.add('scale-110', 'brightness-125');
+            setTimeout(() => {
+                bgImage.classList.remove('scale-110', 'brightness-125');
+                bgImage.classList.add('scale-105');
+            }, 300);
+        }
+
+        /**
+         * Actualiza el factor de escala global de las luciérnagas.
+         */
+        function updateSizeScale() {
+            scaleFactor = parseFloat(sliderSize.value);
+            sizeVal.textContent = `${scaleFactor.toFixed(1)}x`;
+            document.documentElement.style.setProperty('--size-multiplier', scaleFactor);
+        }
+
+        /**
+         * Actualiza la velocidad global de oscilación (modificando la variable de tiempo CSS).
+         */
+        function updateSpeedScale() {
+            speedFactor = parseFloat(sliderSpeed.value);
+            speedVal.textContent = `${speedFactor.toFixed(1)}x`;
+            
+            // Un valor menor en el divisor acelera la animación en el cálculo CSS: timescale = 0.5s / speedFactor
+            const targetTime = (0.7 / speedFactor).toFixed(3);
+            document.documentElement.style.setProperty('--global-speed', `${targetTime}s`);
+        }
+
+        // --- STREAMING_CHUNK: Sistema de Sonido Ambiental Generativo (Web Audio API) ---
+        // Genera mágicos sonidos de bosque en tiempo real para total inmersión sin recursos de terceros.
+        let audioCtx = null;
+        let isAudioPlaying = false;
+        let ambientGainNode = null;
+        let windInterval = null;
+        let chimeTimeout = null;
+
+        /**
+         * Inicializa los nodos de síntesis de audio para recrear el bosque.
+         */
+        function initAmbientAudio() {
+            try {
+                // Crear contexto de audio cross-browser
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+
+                // Nodo maestro de volumen
+                ambientGainNode = audioCtx.createGain();
+                ambientGainNode.gain.setValueAtTime(0.18, audioCtx.currentTime); // Volumen sutil relajante
+                ambientGainNode.connect(audioCtx.destination);
+
+                // Iniciar sintetizador de grillos de fondo constante
+                createCricketSynth();
+
+                // Iniciar campanillas mágicas aleatorias de viento (Pentatónica mayor de La/A para armonía zen)
+                playRandomChimeLoop();
+
+                // Iniciar viento sutil oscilante
+                createWindSynth();
+
+            } catch (err) {
+                console.error("No se pudo iniciar el sistema de Audio Generativo: ", err);
+            }
+        }
+
+        /**
+         * Sintetizador analógico virtual para imitar el canto de los grillos.
+         */
+        function createCricketSynth() {
+            if (!audioCtx) return;
+
+            // Frecuencia portadora ultra-alta con oscilación rápida para simular el frotado de alas del grillo
+            const carrier = audioCtx.createOscillator();
+            carrier.type = 'sine';
+            carrier.frequency.setValueAtTime(3600, audioCtx.currentTime);
+
+            // Modulador de amplitud rápido (LFO)
+            const modulator = audioCtx.createGain();
+            
+            // Oscilador de pulso para simular la ráfaga cíclica del grillo
+            const lfo = audioCtx.createOscillator();
+            lfo.type = 'square';
+            lfo.frequency.setValueAtTime(14, audioCtx.currentTime); // Frecuencia de pulsos por segundo
+
+            // Conexiones de modulación
+            lfo.connect(modulator.gain);
+            carrier.connect(modulator);
+            modulator.connect(ambientGainNode);
+
+            // Iniciar osciladores
+            carrier.start();
+            lfo.start();
+        }
+
+        /**
+         * Crea un viento místico oscilante de baja frecuencia usando ruido modelado.
+         */
+        function createWindSynth() {
+            if (!audioCtx) return;
+
+            // Filtro de paso bajo para dar calidez y oscuridad al viento
+            const filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(180, audioCtx.currentTime);
+            filter.Q.setValueAtTime(5, audioCtx.currentTime);
+
+            // Generador de Ruido
+            const bufferSize = audioCtx.sampleRate * 2;
+            const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                output[i] = Math.random() * 2 - 1;
+            }
+
+            const whiteNoise = audioCtx.createBufferSource();
+            whiteNoise.buffer = noiseBuffer;
+            whiteNoise.loop = true;
+
+            // Modulador de volumen lento para simular ráfagas de viento
+            const windGain = audioCtx.createGain();
+            windGain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+
+            whiteNoise.connect(filter);
+            filter.connect(windGain);
+            windGain.connect(ambientGainNode);
+
+            whiteNoise.start();
+
+            // Automatización constante de la frecuencia del filtro del viento
+            windInterval = setInterval(() => {
+                if (audioCtx && audioCtx.state === 'running') {
+                    const nextFreq = getRandom(120, 290);
+                    const duration = getRandom(3, 7);
+                    filter.frequency.exponentialRampToValueAtTime(nextFreq, audioCtx.currentTime + duration);
+                    windGain.gain.linearRampToValueAtTime(getRandom(0.02, 0.08), audioCtx.currentTime + duration);
+                }
+            }, 5000);
+        }
+
+        /**
+         * Dispara campanillas/campanas pentatónicas aleatorias de viento mágico.
+         */
+        function playRandomChimeLoop() {
+            if (!isAudioPlaying) return;
+
+            const pentatonicScale = [440.00, 493.88, 554.37, 659.25, 739.99, 880.00, 987.77]; // Notas A4, B4, C#5, E5, F#5, A5, B5
+            const randomFreq = pentatonicScale[Math.floor(Math.random() * pentatonicScale.length)];
+
+            triggerChime(randomFreq);
+
+            // Programar la próxima nota mágica en un intervalo orgánico aleatorio
+            const nextChimeTime = getRandom(2000, 6000);
+            chimeTimeout = setTimeout(playRandomChimeLoop, nextChimeTime);
+        }
+
+        /**
+         * Sintetiza físicamente una campanilla metálica resonante.
+         */
+        function triggerChime(frequency) {
+            if (!audioCtx || audioCtx.state !== 'running') return;
+
+            const osc = audioCtx.createOscillator();
+            const oscGain = audioCtx.createGain();
+
+            // Oscilador senoidal limpio para la pureza del cristal
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+
+            // Ataque ultra rápido y decaimiento lento sutil de campanilla sagrada
+            oscGain.gain.setValueAtTime(0, audioCtx.currentTime);
+            oscGain.gain.linearRampToValueAtTime(0.12, audioCtx.currentTime + 0.05); // Pico rápido
+            oscGain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 4.5); // Decaimiento largo de campana
+
+            // Resonador de armónicos altos para realismo metálico
+            const overtone = audioCtx.createOscillator();
+            const overtoneGain = audioCtx.createGain();
+            overtone.type = 'sine';
+            overtone.frequency.setValueAtTime(frequency * 2.31, audioCtx.currentTime); // Armónico inarmónico sutil
+            overtoneGain.gain.setValueAtTime(0, audioCtx.currentTime);
+            overtoneGain.gain.linearRampToValueAtTime(0.04, audioCtx.currentTime + 0.02);
+            overtoneGain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 1.5); // Decae más rápido
+
+            // Conexiones
+            osc.connect(oscGain);
+            oscGain.connect(ambientGainNode);
+
+            overtone.connect(overtoneGain);
+            overtoneGain.connect(ambientGainNode);
+
+            // Ejecución
+            osc.start();
+            overtone.start();
+
+            // Parado automático para liberar memoria de audio
+            osc.stop(audioCtx.currentTime + 5);
+            overtone.stop(audioCtx.currentTime + 2);
+        }
+
+        /**
+         * Activa, desactiva o inicializa el flujo de audio.
+         */
+        function handleAudioToggle() {
+            if (!audioCtx) {
+                initAmbientAudio();
+                isAudioPlaying = true;
+                audioIcon.className = "fa-solid fa-volume-high text-amber-400 animate-bounce";
+                audioText.textContent = "Silenciar Ambiente";
+                audioToggleBtn.classList.add('bg-amber-400/10', 'border-amber-400/40');
+            } else {
+                if (isAudioPlaying) {
+                    audioCtx.suspend();
+                    isAudioPlaying = false;
+                    audioIcon.className = "fa-solid fa-volume-xmark text-slate-400";
+                    audioText.textContent = "Activar Música Relajante";
+                    audioToggleBtn.classList.remove('bg-amber-400/10', 'border-amber-400/40');
+                    clearTimeout(chimeTimeout);
+                } else {
+                    audioCtx.resume();
+                    isAudioPlaying = true;
+                    audioIcon.className = "fa-solid fa-volume-high text-amber-400 animate-bounce";
+                    audioText.textContent = "Silenciar Ambiente";
+                    audioToggleBtn.classList.add('bg-amber-400/10', 'border-amber-400/40');
+                    playRandomChimeLoop();
+                }
+            }
+        }
+
+
+        // --- STREAMING_CHUNK: Controladores de Eventos de la Interfaz ---
+
+        // Escucha del control de población
+        sliderPopulation.addEventListener('input', () => {
+            renderFireflies();
+        });
+
+        // Escucha del control de tamaños
+        sliderSize.addEventListener('input', () => {
+            updateSizeScale();
+        });
+
+        // Escucha del control de velocidad
+        sliderSpeed.addEventListener('input', () => {
+            updateSpeedScale();
+        });
+
+        // Botón para mezclar la naturaleza
+        regenerateBtn.addEventListener('click', () => {
+            regenerateEcosystem();
+        });
+
+        // Interruptor del sintetizador de sonido
+        audioToggleBtn.addEventListener('click', () => {
+            handleAudioToggle();
+        });
+
+        // Selección de paletas de color luminiscentes
+        colorSelectors.forEach(btn => {
+            btn.addEventListener('click', () => {
+                // Remover la clase activa de todos los botones de color
+                colorSelectors.forEach(b => b.classList.remove('active-btn'));
+                btn.classList.add('active-btn');
+
+                const colorRGB = btn.getAttribute('data-color-rgb');
+                
+                if (colorRGB === 'mixed') {
+                    isMixedColor = true;
+                } else {
+                    isMixedColor = false;
+                    currentGlowColor = colorRGB;
+                }
+
+                // Aplicar el nuevo tono cromático a las luciérnagas existentes sin romper su trayectoria física
+                const currentFireflies = particleContainer.children;
+                for (let firefly of currentFireflies) {
+                    let targetColor = currentGlowColor;
+                    if (isMixedColor) {
+                        targetColor = colorPalette[Math.floor(Math.random() * colorPalette.length)];
+                    }
+                    firefly.style.setProperty('--glow-color', targetColor);
+                }
+            });
+        });
+
+        // Mostrar / Ocultar la interfaz del usuario (Modo contemplativo puro o Zen)
+        toggleUiBtn.addEventListener('click', () => {
+            uiVisible = !uiVisible;
+            if (uiVisible) {
+                controlPanel.style.opacity = '1';
+                controlPanel.style.transform = 'translateY(0px)';
+                controlPanel.style.pointerEvents = 'auto';
+                toggleUiIcon.className = "fa-solid fa-eye-slash text-lg";
+                toggleUiBtn.setAttribute('title', 'Ocultar interfaz');
+            } else {
+                controlPanel.style.opacity = '0';
+                controlPanel.style.transform = 'translateY(30px)';
+                controlPanel.style.pointerEvents = 'none';
+                toggleUiIcon.className = "fa-solid fa-eye text-lg text-amber-400";
+                toggleUiBtn.setAttribute('title', 'Mostrar controles');
+            }
+        });
+
+        // --- STREAMING_CHUNK: Soporte Adaptativo al Redimensionado de Pantalla (iPads, Mac, PC, Mobile) ---
+        let resizeTimeout;
+        window.addEventListener('resize', () => {
+            // Evitar costosos recálculos inmediatos (Debouncing de redimensionado)
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(() => {
+                // Ajustar ligeramente el tamaño base según el tamaño físico del viewport
+                const screenWidth = window.innerWidth;
+                let autoSize = 1.2;
+                if (screenWidth < 640) {
+                    // Pantalla móvil
+                    autoSize = 1.4; // Luciérnagas más visibles en pantallas pequeñas
+                } else if (screenWidth > 1500) {
+                    // Pantallas Mac/Retina o monitores muy grandes
+                    autoSize = 0.9;
+                }
+                
+                sliderSize.value = autoSize;
+                updateSizeScale();
+            }, 250);
+        });
+
+        // Disparo de carga inicial de las Luciérnagas
+        window.onload = function() {
+            updateSizeScale();
+            updateSpeedScale();
+            regenerateEcosystem();
+        };
+    </script>
+</body>
+</html>
